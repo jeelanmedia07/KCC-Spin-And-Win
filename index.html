@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Spin & Win - Kadir Chicken Center</title>
+    <meta name="theme-color" content="#065f46">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0;
+            background: #052e16;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        .poster-frame {
+            position: relative;
+            width: 100%;
+            max-width: 440px;
+            aspect-ratio: 2 / 3;
+            background: url('Spin and win.png') no-repeat center center / 100% 100%;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+        }
+
+        /* Celebration Confetti Layer */
+        canvas#confettiCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 30;
+        }
+
+        .rate-badge {
+            position: absolute;
+            top: 16.5%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #064e3b;
+            color: #fde047;
+            border: 2px solid #facc15;
+            padding: 3px 14px;
+            border-radius: 18px;
+            font-size: 12.5px;
+            font-weight: 900;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            z-index: 20;
+            white-space: nowrap;
+        }
+
+        .wheel-area {
+            position: absolute;
+            top: 23.5%;
+            left: 41.5%;
+            width: 55%;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 15;
+        }
+
+        .wheel-pointer {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 11px solid transparent;
+            border-right: 11px solid transparent;
+            border-top: 21px solid #dc2626;
+            z-index: 25;
+            filter: drop-shadow(0 3px 4px rgba(0,0,0,0.45));
+        }
+
+        .wheel-gold-ring {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fef08a 0%, #eab308 100%);
+            padding: 6px;
+            box-shadow: 0 10px 26px rgba(0,0,0,0.42);
+        }
+
+        canvas#wheelCanvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            display: block;
+            transition: transform 4.5s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+        }
+
+        .wheel-center-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffffff 0%, #fde047 100%);
+            border: 3px solid #ca8a04;
+            color: #064e3b;
+            font-weight: 900;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+            z-index: 18;
+            cursor: pointer;
+        }
+
+        .win-result-card {
+            display: none;
+            position: absolute;
+            bottom: 20.8%;
+            left: 6%;
+            right: 6%;
+            background: rgba(254, 249, 195, 0.97);
+            border: 2.5px solid #f59e0b;
+            border-radius: 14px;
+            padding: 8px 10px;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.38);
+            z-index: 22;
+            animation: popBanner 0.35s ease-out;
+        }
+        @keyframes popBanner {
+            0% { transform: scale(0.82); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .win-result-card h3 {
+            margin: 0 0 2px 0;
+            font-size: 14px;
+            font-weight: 900;
+            color: #064e3b;
+        }
+        .win-result-card h3 span { color: #dc2626; }
+        .win-result-card p {
+            margin: 0;
+            font-size: 11px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .bottom-btn-area {
+            position: absolute;
+            bottom: 08.9%;
+            left: 16%;
+            width: 68%;
+            height: 7.4%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 25;
+        }
+
+        .action-btn {
+            width: 100%;
+            height: 100%;
+            border-radius: 14px;
+            border: 2.5px solid #fef08a;
+            font-size: 14px;
+            font-weight: 900;
+            color: #ffffff;
+            cursor: pointer;
+            letter-spacing: 0.4px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.42);
+        }
+        .spin-style {
+            background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+        }
+        .redeem-style {
+            background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+            border-color: #bbf7d0;
+        }
+        .action-btn:disabled {
+            background: #64748b;
+            border-color: #cbd5e1;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .overlay-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(5px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            z-index: 100;
+        }
+        .modal-card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 20px;
+            max-width: 360px;
+            width: 100%;
+            text-align: left;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+        .field { margin-bottom: 10px; }
+        .field label { display: block; font-size: 11.5px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+        .field input, .field select {
+            width: 100%;
+            padding: 9px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            background: #f8fafc;
+        }
+        .summary-box {
+            background: #f0fdf4;
+            border: 1px solid #86efac;
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin: 12px 0;
+            font-size: 12.5px;
+        }
+        .summary-line { display: flex; justify-content: space-between; margin-bottom: 4px; }
+        .summary-total {
+            border-top: 1px dashed #22c55e;
+            padding-top: 6px;
+            margin-top: 4px;
+            font-weight: 800;
+            font-size: 14px;
+            color: #065f46;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="poster-frame">
+        <canvas id="confettiCanvas"></canvas>
+
+        <div class="rate-badge">Fresh Rate: ₹<span id="liveRateVal">280</span>/kg</div>
+
+        <div class="wheel-area">
+            <div class="wheel-pointer"></div>
+            <div class="wheel-gold-ring">
+                <canvas id="wheelCanvas" width="300" height="300"></canvas>
+                <div class="wheel-center-btn" onclick="handleWheelClick()">KCC</div>
+            </div>
+        </div>
+
+        <div class="win-result-card" id="winResultCard">
+            <h3 id="winHeadline">🎉 Congratulations! You won <span>Rs.20 Off</span></h3>
+            <p id="winSubline">Aaj ke ₹280/kg rate par ab aapko ₹20 ki chhoot milegi!</p>
+        </div>
+
+        <div class="bottom-btn-area">
+            <button id="mainActionBtn" class="action-btn spin-style" onclick="handleMainAction()">
+                🎯 SPIN &amp; WIN
+            </button>
+        </div>
+    </div>
+
+    <div id="offerOffOverlay" class="overlay-backdrop">
+        <div class="modal-card" style="text-align: center;">
+            <div style="font-size: 44px;">🔒</div>
+            <h3 style="margin: 8px 0; color: #dc2626;">Spin &amp; Win Offer Abhi Band Hai</h3>
+            <p style="margin: 0; font-size: 13px; color: #475569;">Ye offer sirf khas dino par chalu hota hai. Dashboard se offer ON hote hi game shuru hoga.</p>
+        </div>
+    </div>
+
+    <div id="orderModal" class="overlay-backdrop">
+        <div class="modal-card">
+            <div id="formView">
+                <h3 style="margin: 0 0 12px 0; text-align: center; color: #065f46;">🍗 Order With Spin Discount</h3>
+
+                <div class="field">
+                    <label>Kitna Kg Chahiye?</label>
+                    <input type="number" id="kgField" step="0.25" min="0.25" value="1" oninput="updateBillPreview()">
+                </div>
+
+                <div class="field">
+                    <label>Customer Name</label>
+                    <input type="text" id="nameField" placeholder="Apna naam likhein">
+                </div>
+
+                <div class="field">
+                    <label>Mobile Number</label>
+                    <input type="tel" id="phoneField" maxlength="10" placeholder="10-digit mobile number">
+                </div>
+
+                <div class="field">
+                    <label>Order Type</label>
+                    <select id="typeField" onchange="toggleAddrField()">
+                        <option value="Pickup">🏪 Store Pickup (Self)</option>
+                        <option value="Delivery">🛵 Home Delivery (+₹20)</option>
+                    </select>
+                </div>
+
+                <div class="field" id="addrFieldBox" style="display: none;">
+                    <label>Delivery Address (Kasba-Baramati)</label>
+                    <input type="text" id="addrField" placeholder="Ghar ka pata / area">
+                </div>
+
+                <div class="summary-box">
+                    <div class="summary-line">
+                        <span>Chicken (<span id="prevKg">1</span> kg × ₹<span id="prevRate">280</span>):</span>
+                        <span>₹<span id="prevBase">280</span></span>
+                    </div>
+                    <div class="summary-line" id="prevDelRow" style="display: none; color: #0284c7;">
+                        <span>Home Delivery:</span>
+                        <span>+₹20</span>
+                    </div>
+                    <div class="summary-line" style="color: #d97706; font-weight: 700;">
+                        <span>Spin Discount:</span>
+                        <span>-₹<span id="prevDisc">0</span></span>
+                    </div>
+                    <div class="summary-line summary-total">
+                        <span>Total Payable:</span>
+                        <span>₹<span id="prevTotal">280</span></span>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 8px;">
+                    <button onclick="placeSpinOrder()" style="flex: 1; background: #059669; color: white; border: none; padding: 11px; border-radius: 10px; font-weight: 800; cursor: pointer;">Place Order</button>
+                    <button onclick="closeOrderModal()" style="background: #e2e8f0; color: #334155; border: none; padding: 11px 14px; border-radius: 10px; font-weight: 700; cursor: pointer;">Close</button>
+                </div>
+            </div>
+
+            <div id="successView" style="display: none; text-align: center;">
+                <div style="font-size: 40px;">🎟️</div>
+                <h3 style="margin: 6px 0; color: #065f46;">Order Placed!</h3>
+                <div style="background: #f8fafc; border: 2px dashed #059669; padding: 12px; border-radius: 12px; margin: 12px 0;">
+                    <small style="color: #64748b; font-weight: 700;">YOUR TOKEN</small>
+                    <h2 id="tokenOut" style="margin: 4px 0; color: #059669; font-size: 26px;">#MB-101</h2>
+                    <p id="summaryOut" style="margin: 0; font-size: 12px; font-weight: 700; color: #1e293b;"></p>
+                </div>
+                <button onclick="closeOrderModal()" style="width: 100%; background: #059669; color: white; border: none; padding: 10px; border-radius: 10px; font-weight: 700; cursor: pointer;">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBHo7LhTdeTfBLRFXfZLy4GqiE1k8JEW00",
+            authDomain: "kcc-customerorders.firebaseapp.com",
+            databaseURL: "https://kcc-customerorders-default-rtdb.firebaseio.com",
+            projectId: "kcc-customerorders",
+            storageBucket: "kcc-customerorders.firebasestorage.app",
+            messagingSenderId: "472690478588",
+            appId: "1:472690478588:web:d788778c1a3943a65ef679",
+            measurementId: "G-L8QPB9MTLK"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        const SESSION_STORAGE_KEY = "kcc_spin_active_session";
+        const SPIN_KEY = "kcc_spin_v4_won";
+        const ORDER_KEY = "kcc_spin_v4_ordered";
+
+        const prizes = [
+            { label: "Rs.10 Off", amt: 10, color: "#0f766e" },
+            { label: "Rs.20 Off", amt: 20, color: "#ea580c" },
+            { label: "Rs.50 Off", amt: 50, color: "#dc2626" },
+            { label: "Rs.15 Off", amt: 15, color: "#1d4ed8" },
+            { label: "Rs.30 Off", amt: 30, color: "#7e22ce" },
+            { label: "Rs.25 Off", amt: 25, color: "#15803d" }
+        ];
+
+        let liveRate = 280;
+        let wonAmt = 0;
+        let spinning = false;
+        let hasWon = false;
+        let currentSessionId = 1;
+
+        // Birthday / Celebration Confetti Particles
+        let confettiParticles = [];
+        let confettiAnimId = null;
+
+        function launchCelebrationBlast() {
+            const canvas = document.getElementById("confettiCanvas");
+            const frame = document.querySelector(".poster-frame");
+            if (!canvas || !frame) return;
+
+            canvas.width = frame.clientWidth;
+            canvas.height = frame.clientHeight;
+            const ctx = canvas.getContext("2d");
+
+            const colors = ["#facc15", "#ef4444", "#22c55e", "#38bdf8", "#f97316", "#ffffff", "#e879f9"];
+            confettiParticles = [];
+
+            const originX = canvas.width * 0.65;
+            const originY = canvas.height * 0.42;
+
+            for (let i = 0; i < 95; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2 + Math.random() * 6.5;
+                confettiParticles.push({
+                    x: i < 55 ? originX + (Math.random() * 40 - 20) : Math.random() * canvas.width,
+                    y: i < 55 ? originY + (Math.random() * 40 - 20) : -10 - Math.random() * 60,
+                    vx: i < 55 ? Math.cos(angle) * speed : (Math.random() - 0.5) * 2.5,
+                    vy: i < 55 ? Math.sin(angle) * speed - 2.5 : 1.8 + Math.random() * 3.5,
+                    w: 6 + Math.random() * 6,
+                    h: 4 + Math.random() * 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rot: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 10,
+                    alpha: 1
+                });
+            }
+
+            if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+
+            function drawConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let activeCount = 0;
+
+                confettiParticles.forEach((p) => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.14; // gravity
+                    p.vx *= 0.985;
+                    p.rot += p.vRot;
+
+                    if (p.y > canvas.height * 0.78) {
+                        p.alpha -= 0.025;
+                    }
+
+                    if (p.alpha > 0 && p.y < canvas.height + 20) {
+                        activeCount++;
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, p.alpha);
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate((p.rot * Math.PI) / 180);
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                        ctx.restore();
+                    }
+                });
+
+                if (activeCount > 0) {
+                    confettiAnimId = requestAnimationFrame(drawConfetti);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+
+            drawConfetti();
+        }
+
+        function renderWheel() {
+            const c = document.getElementById("wheelCanvas");
+            const ctx = c.getContext("2d");
+            const step = (Math.PI * 2) / prizes.length;
+            ctx.clearRect(0, 0, 300, 300);
+
+            prizes.forEach((p, idx) => {
+                const start = idx * step;
+                ctx.beginPath();
+                ctx.fillStyle = p.color;
+                ctx.moveTo(150, 150);
+                ctx.arc(150, 150, 148, start, start + step);
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = "#fef08a";
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(150, 150);
+                ctx.rotate(start + step / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 14px sans-serif";
+                ctx.fillText(p.label, 130, 5);
+                ctx.restore();
+            });
+        }
+
+        function resetGameUIForNewSession() {
+            localStorage.removeItem(SPIN_KEY);
+            localStorage.removeItem(ORDER_KEY);
+            wonAmt = 0;
+            hasWon = false;
+            spinning = false;
+
+            const canvas = document.getElementById("wheelCanvas");
+            canvas.style.transition = "none";
+            canvas.style.transform = "rotate(0deg)";
+            setTimeout(() => {
+                canvas.style.transition = "transform 4.5s cubic-bezier(0.17, 0.67, 0.12, 0.99)";
+            }, 50);
+
+            document.getElementById("winResultCard").style.display = "none";
+            const btn = document.getElementById("mainActionBtn");
+            btn.classList.remove("redeem-style");
+            btn.classList.add("spin-style");
+            btn.disabled = false;
+            btn.innerText = "🎯 SPIN & WIN";
+        }
+
+        onValue(ref(db, "settings"), (snap) => {
+            const s = snap.val() || {};
+            const isActive = s.spinOfferActive === true;
+            const dbSession = s.spinOfferSession || 1;
+
+            if (s.rates && s.rates.curry) {
+                liveRate = parseFloat(s.rates.curry) || 280;
+            }
+            document.getElementById("liveRateVal").innerText = liveRate;
+            document.getElementById("offerOffOverlay").style.display = isActive ? "none" : "flex";
+
+            if (isActive) {
+                const storedSession = localStorage.getItem(SESSION_STORAGE_KEY);
+                if (String(dbSession) !== String(storedSession)) {
+                    localStorage.setItem(SESSION_STORAGE_KEY, String(dbSession));
+                    resetGameUIForNewSession();
+                }
+                currentSessionId = dbSession;
+                renderWheel();
+                syncUserSpinState();
+            }
+        });
+
+        function syncUserSpinState() {
+            const savedWin = localStorage.getItem(SPIN_KEY);
+            const isRedeemed = localStorage.getItem(ORDER_KEY) === "true";
+
+            if (savedWin) {
+                wonAmt = parseInt(savedWin, 10);
+                hasWon = true;
+                showResultAndRedeem(wonAmt, isRedeemed, false);
+            }
+        }
+
+        window.handleWheelClick = function() {
+            if (!hasWon && !spinning) {
+                handleMainAction();
+            }
+        };
+
+        window.handleMainAction = function() {
+            const btn = document.getElementById("mainActionBtn");
+
+            if (hasWon) {
+                if (localStorage.getItem(ORDER_KEY) !== "true") {
+                    openOrderModal();
+                }
+                return;
+            }
+
+            if (spinning || localStorage.getItem(SPIN_KEY)) return;
+
+            spinning = true;
+            btn.disabled = true;
+            btn.innerText = "🎡 SPINNING...";
+
+            const chosen = Math.floor(Math.random() * prizes.length);
+            const sliceDeg = 360 / prizes.length;
+            const targetDeg = 270 - (chosen * sliceDeg + sliceDeg / 2);
+            const totalDeg = 360 * 6 + (((targetDeg % 360) + 360) % 360);
+
+            document.getElementById("wheelCanvas").style.transform = `rotate(${totalDeg}deg)`;
+
+            setTimeout(() => {
+                spinning = false;
+                wonAmt = prizes[chosen].amt;
+                hasWon = true;
+                localStorage.setItem(SPIN_KEY, wonAmt);
+                localStorage.setItem(SESSION_STORAGE_KEY, String(currentSessionId));
+                showResultAndRedeem(wonAmt, false, true);
+            }, 4600);
+        };
+
+        function showResultAndRedeem(amt, isRedeemed, shouldBlast = true) {
+            const after1Kg = Math.max(0, liveRate - amt);
+            document.getElementById("winHeadline").innerHTML = `🎉 Congratulations! You won <span>Rs.${amt} Off</span>`;
+            document.getElementById("winSubline").innerText = `Aaj ka ₹${liveRate}/kg rate — Offer ke baad 1kg sirf ₹${after1Kg} me!`;
+            document.getElementById("winResultCard").style.display = "block";
+
+            if (shouldBlast) {
+                launchCelebrationBlast();
+            }
+
+            const btn = document.getElementById("mainActionBtn");
+            btn.classList.remove("spin-style");
+            btn.classList.add("redeem-style");
+
+            if (isRedeemed) {
+                btn.innerText = "✅ ALREADY REDEEMED";
+                btn.disabled = true;
+            } else {
+                btn.innerText = "🎁 REDEEM NOW & ORDER";
+                btn.disabled = false;
+            }
+        }
+
+        window.openOrderModal = function() {
+            if (localStorage.getItem(ORDER_KEY) === "true") return;
+            document.getElementById("nameField").value = localStorage.getItem("kcc_customer_name") || "";
+            document.getElementById("phoneField").value = localStorage.getItem("kcc_customer_phone") || "";
+            document.getElementById("formView").style.display = "block";
+            document.getElementById("successView").style.display = "none";
+            updateBillPreview();
+            document.getElementById("orderModal").style.display = "flex";
+        };
+
+        window.closeOrderModal = function() {
+            document.getElementById("orderModal").style.display = "none";
+        };
+
+        window.toggleAddrField = function() {
+            const isDel = document.getElementById("typeField").value === "Delivery";
+            document.getElementById("addrFieldBox").style.display = isDel ? "block" : "none";
+            updateBillPreview();
+        };
+
+        window.updateBillPreview = function() {
+            const kg = parseFloat(document.getElementById("kgField").value) || 0;
+            const isDel = document.getElementById("typeField").value === "Delivery";
+            const base = Math.round(kg * liveRate);
+            const del = isDel ? 20 : 0;
+            const finalAmt = Math.max(0, base + del - wonAmt);
+
+            document.getElementById("prevKg").innerText = kg;
+            document.getElementById("prevRate").innerText = liveRate;
+            document.getElementById("prevBase").innerText = base;
+            document.getElementById("prevDelRow").style.display = isDel ? "flex" : "none";
+            document.getElementById("prevDisc").innerText = wonAmt;
+            document.getElementById("prevTotal").innerText = finalAmt;
+        };
+
+        window.placeSpinOrder = function() {
+            const kg = parseFloat(document.getElementById("kgField").value);
+            const name = document.getElementById("nameField").value.trim();
+            const phone = document.getElementById("phoneField").value.trim();
+            const type = document.getElementById("typeField").value;
+            const addr = document.getElementById("addrField").value.trim();
+
+            if (!kg || kg <= 0) return alert("Valid kg dalein!");
+            if (!name) return alert("Naam likhein!");
+            if (!phone || phone.length < 10) return alert("10-digit mobile number dalein!");
+            if (type === "Delivery" && !addr) return alert("Delivery address likhein!");
+
+            const base = Math.round(kg * liveRate);
+            const del = type === "Delivery" ? 20 : 0;
+            const finalAmt = Math.max(0, base + del - wonAmt);
+            const token = "MB-" + Math.floor(100 + Math.random() * 900);
+
+            const orderData = {
+                token: token,
+                customerName: name,
+                phone: phone,
+                orderType: type,
+                address: type === "Delivery" ? addr : "Store Pickup",
+                items: `Fresh Chicken (${kg}kg) - ₹${base} [🎡 Spin Offer: -₹${wonAmt} Off]`,
+                totalAmount: finalAmt,
+                timestamp: Date.now(),
+                status: "Pending"
+            };
+
+            set(ref(db, "orders/" + token), orderData).then(() => {
+                localStorage.setItem(ORDER_KEY, "true");
+                localStorage.setItem("kcc_customer_name", name);
+                localStorage.setItem("kcc_customer_phone", phone);
+
+                document.getElementById("formView").style.display = "none";
+                document.getElementById("successView").style.display = "block";
+                document.getElementById("tokenOut").innerText = `#${token}`;
+                document.getElementById("summaryOut").innerText = `${name} (${phone}) • Pay ₹${finalAmt}`;
+
+                const btn = document.getElementById("mainActionBtn");
+                btn.innerText = "✅ ALREADY REDEEMED";
+                btn.disabled = true;
+            });
+        };
+    </script>
+</body>
+</html>
